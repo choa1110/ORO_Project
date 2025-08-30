@@ -1,0 +1,278 @@
+import 'package:flutter/material.dart';
+import 'dart:math';
+
+class PronunciationPracticePage extends StatefulWidget {
+  const PronunciationPracticePage({super.key});
+
+  @override
+  State<PronunciationPracticePage> createState() => _PronunciationPracticePageState();
+}
+
+class _PronunciationPracticePageState extends State<PronunciationPracticePage> with TickerProviderStateMixin {
+  final List<String> practiceWords = [
+    '발음', '숫사슴', '챠프포프킨', '간장공장 공장장',
+    '경찰청 쇠창살', '라디오', '언어', '토마토'
+  ];
+
+  String selectedWord = '';
+  bool isRecording = false;
+  String feedback = '';
+  late AnimationController _pulseController;
+  late Animation<double> _pulseAnimation;
+
+  @override
+  void initState() {
+    super.initState();
+    _pulseController = AnimationController(
+      duration: const Duration(milliseconds: 1000),
+      vsync: this,
+    );
+    _pulseAnimation = Tween<double>(
+      begin: 1.0,
+      end: 1.1,
+    ).animate(CurvedAnimation(
+      parent: _pulseController,
+      curve: Curves.easeInOut,
+    ));
+  }
+
+  @override
+  void dispose() {
+    _pulseController.dispose();
+    super.dispose();
+  }
+
+  void _selectWord(String word) {
+    setState(() {
+      selectedWord = word;
+      feedback = '';
+    });
+  }
+
+  void _startRecording() async {
+    if (selectedWord.isEmpty) return;
+
+    setState(() {
+      isRecording = true;
+      feedback = '녹음 중...';
+    });
+
+    _pulseController.repeat(reverse: true);
+
+    await Future.delayed(const Duration(seconds: 3));
+
+    _pulseController.stop();
+    _pulseController.reset();
+
+    final isCorrect = Random().nextDouble() > 0.3;
+    final score = 75 + Random().nextInt(25);
+
+    setState(() {
+      isRecording = false;
+      feedback = isCorrect
+          ? '좋은 발음이예요! 점수: $score%'
+          : '좋아요! 좀 더 연습해볼까요? 점수: $score%';
+    });
+  }
+
+  void _resetPractice() {
+    setState(() {
+      selectedWord = '';
+      feedback = '';
+      isRecording = false;
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final width = MediaQuery.of(context).size.width;
+    final height = MediaQuery.of(context).size.height;
+
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('발음 연습하기'),
+        backgroundColor: Colors.blue.shade600,
+        foregroundColor: Colors.white,
+        elevation: 0,
+        actions: [
+          IconButton(
+            onPressed: _resetPractice,
+            icon: const Icon(Icons.refresh),
+          ),
+        ],
+      ),
+      body: Container(
+        width: width,
+        height: height,
+        padding: EdgeInsets.all(width * 0.06),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              '연습할 단어를 선택해주세요:',
+              style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                fontWeight: FontWeight.bold,
+                fontSize: width * 0.05,
+              ),
+            ),
+            SizedBox(height: height * 0.02),
+
+            // Word Selection Grid
+            Expanded(
+              flex: 2,
+              child: GridView.builder(
+                gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                  crossAxisCount: 2,
+                  crossAxisSpacing: 12,
+                  mainAxisSpacing: 12,
+                  childAspectRatio: 2.5,
+                ),
+                itemCount: practiceWords.length,
+                itemBuilder: (context, index) {
+                  final word = practiceWords[index];
+                  final isSelected = selectedWord == word;
+
+                  return GestureDetector(
+                    onTap: () => _selectWord(word),
+                    child: Container(
+                      decoration: BoxDecoration(
+                        color: isSelected ? Colors.blue.shade100 : Colors.grey.shade50,
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(
+                          color: isSelected ? Colors.blue.shade300 : Colors.grey.shade300,
+                          width: isSelected ? 2 : 1,
+                        ),
+                        boxShadow: const [
+                          BoxShadow(
+                            color: Color(0x1A000000), // 검정색 10% 투명도
+                            blurRadius: 5,
+                            offset: Offset(0, 2),
+                          ),
+                        ],
+                      ),
+                      child: Center(
+                        child: Text(
+                          word,
+                          style: TextStyle(
+                            fontWeight: FontWeight.w600,
+                            color: isSelected ? Colors.blue.shade700 : Colors.grey.shade700,
+                            fontSize: width * 0.035,
+                          ),
+                          textAlign: TextAlign.center,
+                        ),
+                      ),
+                    ),
+                  );
+                },
+              ),
+            ),
+
+            SizedBox(height: height * 0.03),
+
+            // Selected Word and Recording Section
+            if (selectedWord.isNotEmpty) ...[
+              Center(
+                child: Column(
+                  children: [
+                    Text(
+                      '단어 연습하기:',
+                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                        fontSize: width * 0.04,
+                      ),
+                    ),
+                    SizedBox(height: height * 0.01),
+                    Text(
+                      selectedWord,
+                      style: Theme.of(context).textTheme.headlineMedium?.copyWith(
+                        fontWeight: FontWeight.bold,
+                        color: Colors.blue.shade600,
+                        fontSize: width * 0.07,
+                      ),
+                    ),
+                    SizedBox(height: height * 0.03),
+
+                    // Recording Button
+                    AnimatedBuilder(
+                      animation: _pulseAnimation,
+                      builder: (context, child) {
+                        return Transform.scale(
+                          scale: isRecording ? _pulseAnimation.value : 1.0,
+                          child: GestureDetector(
+                            onTap: isRecording ? null : _startRecording,
+                            child: Container(
+                              width: width * 0.25,
+                              height: width * 0.25,
+                              decoration: BoxDecoration(
+                                shape: BoxShape.circle,
+                                color: isRecording ? Colors.red.shade500 : Colors.blue.shade500,
+                                boxShadow: [
+                                  BoxShadow(
+                                    color: isRecording
+                                        ? const Color(0x4DFF0000) // 빨강 30% 투명도
+                                        : const Color(0x4D2196F3), // 파랑 30% 투명도
+                                    blurRadius: 15,
+                                    offset: const Offset(0, 5),
+                                  ),
+                                ],
+                              ),
+                              child: Icon(
+                                Icons.mic,
+                                size: width * 0.1,
+                                color: Colors.white,
+                              ),
+                            ),
+                          ),
+                        );
+                      },
+                    ),
+
+                    SizedBox(height: height * 0.02),
+
+                    Text(
+                      isRecording ? '녹음 중...' : '녹음하려면 탭하세요',
+                      style: TextStyle(
+                        color: Colors.grey.shade600,
+                        fontSize: width * 0.035,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+
+            SizedBox(height: height * 0.03),
+
+            // Feedback Section
+            if (feedback.isNotEmpty && !isRecording)
+              Container(
+                width: double.infinity,
+                padding: EdgeInsets.all(width * 0.04),
+                decoration: BoxDecoration(
+                  color: feedback.contains('Excellent') ? Colors.green.shade50 : Colors.orange.shade50,
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(
+                    color: feedback.contains('Excellent') ? Colors.green.shade200 : Colors.orange.shade200,
+                  ),
+                  boxShadow: const [
+                    BoxShadow(
+                      color: Color(0x1A000000),
+                      blurRadius: 5,
+                      offset: Offset(0, 2),
+                    ),
+                  ],
+                ),
+                child: Text(
+                  feedback,
+                  style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                    fontSize: width * 0.04,
+                    fontWeight: FontWeight.w500,
+                  ),
+                  textAlign: TextAlign.center,
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}

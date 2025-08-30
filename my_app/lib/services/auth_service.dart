@@ -4,9 +4,9 @@ import 'package:flutter/foundation.dart'; // kIsWeb 사용 시 필요
 
 class AuthService {
   final String baseUrl = kIsWeb
-      ? "http://192.168.0.6:3000"   // 웹 브라우저 실행 시 PC IP
+      ? "http://172.30.1.42:3000"   // 웹 브라우저 실행 시 PC IP
       : "http://10.0.2.2:3000";     // 안드로이드 에뮬레이터 실행 시
-
+//192.168.0.6
   Future<bool> register(String email, String password) async {
     try{
       final response = await http.post(
