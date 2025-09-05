@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 class HistoryPage extends StatefulWidget {
   const HistoryPage({super.key});
 
-  @override
+   @override
   State<HistoryPage> createState() => _HistoryPageState();
 }
 
