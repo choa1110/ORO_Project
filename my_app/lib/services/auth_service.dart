@@ -1,38 +1,72 @@
 import 'dart:convert';
 import 'package:http/http.dart' as http;
-import 'package:flutter/foundation.dart'; // kIsWeb 사용 시 필요
+import 'package:flutter/foundation.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 class AuthService {
-  final String baseUrl = kIsWeb
-      ? "http://172.30.1.42:3000"   // 웹 브라우저 실행 시 PC IP
-      : "http://10.0.2.2:3000";     // 안드로이드 에뮬레이터 실행 시
+  // final String baseUrl = kIsWeb
+  //     ? "http://172.30.1.42:3000"   // 웹 브라우저 실행 시 PC IP
+  //     : "http://10.0.2.2:3000";     // 안드로이드 에뮬레이터 실행 시
 //192.168.0.6
-  Future<bool> register(String email, String password) async {
+  final String baseUrl = "http://172.30.1.92:3000";
+  final storage = const FlutterSecureStorage();
+
+  Future<String?> register(String email, String password) async {
     try{
       final response = await http.post(
         Uri.parse('$baseUrl/register'),
         headers: {'Content-Type': 'application/json'},
         body: jsonEncode({'email': email, 'password': password}),
       );
-      return response.statusCode == 200;
+      if(response.statusCode == 200){
+        return null;
+      } else{
+        final errorData = jsonDecode(response.body);
+        return errorData['message'] ?? '알 수 없는 오류가 발생했습니다.';
+      }
     } catch (e){
-      print("회원가입 중 에러떳습니다");
+      print("회원가입 중 에러: $e");
+      return '서버와 통신할 수 없습니다.';
+    }
+  }
+
+  Future<bool> login(String email, String password) async {
+    try{
+      final response = await http.post(
+        Uri.parse('$baseUrl/login'),
+        headers: {'Content-Type': 'application/json'},
+        body: jsonEncode({'email': email, 'password': password}),
+      );
+
+      if (response.statusCode == 200) {
+        final data = jsonDecode(response.body);
+        final token =  data['token'];
+
+        await storage.write(key: 'auth_token', value: token);
+
+        return true;
+      } else {
+        return false;
+      }
+    } catch(e){
+      print("로그인 중 에러: $e");
       return false;
     }
   }
 
-  Future<String?> login(String email, String password) async {
-    final response = await http.post(
-      Uri.parse('$baseUrl/login'),
-      headers: {'Content-Type': 'application/json'},
-      body: jsonEncode({'email': email, 'password': password}),
-    );
+  //저장된 토큰 가져오기(자동 로그인)
+  Future<String?> getToken() async {
+    return await storage.read(key: 'auth_token');
+  }
 
-    if (response.statusCode == 200) {
-      final data = jsonDecode(response.body);
-      return data['token'];
-    } else {
-      return null;
-    }
+  //로그아웃
+  Future<void> logout() async{
+    await storage.delete(key: 'auth_token');
+  }
+
+  //로그인 상태 확인
+  Future<bool> isLoggedIn() async{
+    final token = await getToken();
+    return token != null;
   }
 }

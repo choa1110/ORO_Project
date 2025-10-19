@@ -14,12 +14,10 @@ class StartPage extends StatefulWidget {
 class _StartPageState extends State<StartPage> with SingleTickerProviderStateMixin {
   bool _showLoginForm = false; // 로그인 폼을 보여줄지 여부
   late AnimationController _animationController;
-  // late Animation<Offset> _slideAnimation;
 
   final TextEditingController _emailController = TextEditingController();
   final TextEditingController _passwordController = TextEditingController();
 
-  // AuthService 인스턴스 생성
   final auth = AuthService();
 
   @override
@@ -29,13 +27,19 @@ class _StartPageState extends State<StartPage> with SingleTickerProviderStateMix
       duration: const Duration(milliseconds: 300),
       vsync: this,
     );
-    // _slideAnimation = Tween<Offset>(
-    //   begin: const Offset(0, 0),
-    //   end: const Offset(0, 0),
-    // ).animate(CurvedAnimation(
-    //   parent: _animationController,
-    //   curve: Curves.easeOut,
-    // ));
+
+    _checkLoginStatus();
+  }
+
+  Future<void> _checkLoginStatus() async{
+    final loggedIn = await auth.isLoggedIn();
+    if(loggedIn){
+      //토큰 존재하면 mainpage로 이동
+      Navigator.pushReplacement(
+        context,
+        MaterialPageRoute(builder: (context) => const MainPage()),
+      );
+    }
   }
 
   @override
@@ -50,22 +54,15 @@ class _StartPageState extends State<StartPage> with SingleTickerProviderStateMix
     HapticFeedback.lightImpact();
     setState(() {
       _showLoginForm = true;
-      // _slideAnimation = Tween<Offset>(
-      //   begin: const Offset(0, 0.5),
-      //   end: Offset.zero,
-      // ).animate(CurvedAnimation(
-      //   parent: _animationController,
-      //   curve: Curves.easeOut,
-      // ));
     });
     _animationController.forward();
   }
 
-  // 로그인 기능이 포함된 _performLogin 함수로 수정
+  // 로그인 기능
   void _performLogin() async {
     HapticFeedback.lightImpact();
-    String? token = await auth.login(_emailController.text, _passwordController.text);
-    if (token != null) {
+    bool success = await auth.login(_emailController.text, _passwordController.text);
+    if (success) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('로그인 성공!')),
       );
