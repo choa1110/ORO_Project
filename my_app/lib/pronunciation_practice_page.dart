@@ -376,7 +376,7 @@ class _PronunciationPracticePageState extends State<PronunciationPracticePage>
     super.dispose();
   }
 
-  // [기존 UI 로직] 단어 선택
+  // 단어 선택
   void _selectWord(String word) {
     setState(() {
       selectedWord = word;

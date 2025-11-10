@@ -246,9 +246,11 @@
 //
 
 import 'package:flutter/material.dart';
+import 'package:my_app/services/auth_service.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:record/record.dart';
-import 'package:speech_to_text/speech_to_text.dart';
+import 'package:http/http.dart' as http; // http 임포트 추가
+import 'package:path_provider/path_provider.dart'; // path_provider 임포트 추가
 
 class TranslationPage extends StatefulWidget {
   const TranslationPage({super.key});
@@ -263,8 +265,7 @@ class _TranslationPageState extends State<TranslationPage> with TickerProviderSt
   String statusText = '녹음하려면 탭하세요';
   late AnimationController _pulseController;
   late Animation<double> _pulseAnimation;
-
-  // --- 실시간 음성 인식(STT) 변수 ---
+  final AuthService authService = AuthService();
   final AudioRecorder _audioRecorder = AudioRecorder();
   bool isRecording = false;
 
@@ -343,9 +344,13 @@ class _TranslationPageState extends State<TranslationPage> with TickerProviderSt
     // TODO: 'YOUR_SERVER_ENDPOINT'를 실제 서버의 API 엔드포인트로 변경하세요.
     // 예: 'https://your-api.com/correct-sentence'
     final uri = Uri.parse('YOUR_SERVER_ENDPOINT/correct-sentence');
-
-    // TODO: 실제 사용자 ID를 가져오는 로직으로 교체해야 합니다. (예: 로그인 정보)
-    const userId = 'user123';
+    final String? userId = await authService.getCurrentUserId();
+    if (userId == null) {
+      if (mounted) {
+        setState(() => statusText = '오류: 사용자 정보를 찾을 수 없습니다. 다시 로그인 해주세요.');
+      }
+      return;
+    }
 
     try {
       final request = http.MultipartRequest('POST', uri)
