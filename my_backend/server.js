@@ -5,9 +5,10 @@ import bcrypt from 'bcrypt';
 import jwt from 'jsonwebtoken';
 import pg from 'pg';
 import 'dotenv/config';
+import multer from 'multer';
 
+const upload = multer({ dest: 'uploads/' }); // 임시 저장 폴더
 const { Pool } = pg;
-
 const app = express();
 app.use(cors()); // Flutter에서 접근 가능하게
 app.use(bodyParser.json());
@@ -76,7 +77,28 @@ app.post("/login", async (req, res) => {
   }
 });
 
+// [새 엔드포인트 1] 발음 패턴 수집용
+app.post('/analyze-pronunciation', upload.single('audio'), (req, res) => {
+  const userId = req.body.userId;
+  const word = req.body.word;
+  const audioFile = req.file;
+
+  console.log('Phase 1 요청 받음:', { userId, word, audioFile });
+  // TODO: 여기서 S3로 업로드하고 Whisper로 분석하는 로직 실행
+  res.status(200).json({ message: '분석 요청 성공' });
+});
+
+// [새 엔드포인트 2] 음성 교정용
+app.post('/correct-sentence', upload.single('audio'), (req, res) => {
+  const userId = req.body.userId;
+  const audioFile = req.file;
+
+  console.log('Phase 2 요청 받음:', { userId, audioFile });
+  // TODO: DB에서 userId로 튜닝값 찾고, S3/Whisper로 분석하는 로직 실행
+  res.status(200).json("서버에서 보정된 텍스트입니다.");
+});
+
 // 서버 실행
-app.listen(3000, () => {
+app.listen(3000, '0.0.0.0', () => {
   console.log("Auth server running on http://localhost:3000");
 });

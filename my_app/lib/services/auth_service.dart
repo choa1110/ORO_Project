@@ -74,10 +74,11 @@
 import 'dart:convert';
 import 'package:http/http.dart' as http;
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
-import 'package:jwt_decoder/jwt_decoder.dart'; // [추가] jwt_decoder 패키지 임포트
+import 'package:jwt_decoder/jwt_decoder.dart';
+
+const String serverBaseUrl = "http://192.168.0.10:3000";
 
 class AuthService {
-  final String baseUrl = "http://172.30.1.92:3000";
   final storage = const FlutterSecureStorage();
 
   Future<String?> getCurrentUserId() async {
@@ -103,7 +104,7 @@ class AuthService {
   Future<String?> register(String email, String password) async {
     try {
       final response = await http.post(
-        Uri.parse('$baseUrl/register'),
+        Uri.parse('$serverBaseUrl/register'),
         headers: {'Content-Type': 'application/json'},
         body: jsonEncode({'email': email, 'password': password}),
       );
@@ -122,7 +123,7 @@ class AuthService {
   Future<bool> login(String email, String password) async {
     try {
       final response = await http.post(
-        Uri.parse('$baseUrl/login'),
+        Uri.parse('$serverBaseUrl/login'),
         headers: {'Content-Type': 'application/json'},
         body: jsonEncode({'email': email, 'password': password}),
       );

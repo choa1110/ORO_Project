@@ -341,9 +341,8 @@ class _TranslationPageState extends State<TranslationPage> with TickerProviderSt
 
   // 서버로 음성 파일 업로드하는 함수
   Future<void> _uploadAudio(String filePath) async {
-    // TODO: 'YOUR_SERVER_ENDPOINT'를 실제 서버의 API 엔드포인트로 변경하세요.
     // 예: 'https://your-api.com/correct-sentence'
-    final uri = Uri.parse('YOUR_SERVER_ENDPOINT/correct-sentence');
+    final uri = Uri.parse('$serverBaseUrl/analyze-pronunciation');
     final String? userId = await authService.getCurrentUserId();
     if (userId == null) {
       if (mounted) {

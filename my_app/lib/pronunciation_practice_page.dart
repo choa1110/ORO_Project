@@ -1,330 +1,5 @@
-// import 'package:flutter/material.dart';
-// import 'package:permission_handler/permission_handler.dart';
-// import 'package:speech_to_text/speech_to_text.dart';
-//
-// class PronunciationPracticePage extends StatefulWidget {
-//   const PronunciationPracticePage({super.key});
-//
-//   @override
-//   State<PronunciationPracticePage> createState() =>
-//       _PronunciationPracticePageState();
-// }
-//
-// class _PronunciationPracticePageState extends State<PronunciationPracticePage>
-//     with TickerProviderStateMixin {
-//   // --- UI 및 상태 관리 변수 ---
-//   final List<String> practiceWords = [
-//     '발음', '숫사슴', '챠프포프킨', '간장공장 공장장',
-//     '경찰청 쇠창살', '라디오', '언어', '토마토'
-//   ];
-//   String selectedWord = '';
-//   // 'feedback' 변수를 실시간 인식 결과를 보여주는 용도로 활용
-//   String recognizedText = '';
-//   late AnimationController _pulseController;
-//   late Animation<double> _pulseAnimation;
-//
-//   // --- 실시간 음성 인식(STT) 변수 ---
-//   final SpeechToText _speechToText = SpeechToText();
-//   bool _speechEnabled = false;
-//   bool isRecording = false; // 기존 isRecording 변수를 _speechToText.isListening 과 연동
-//
-//   @override
-//   void initState() {
-//     super.initState();
-//     _pulseController = AnimationController(
-//       duration: const Duration(milliseconds: 1000),
-//       vsync: this,
-//     );
-//     _pulseAnimation = Tween<double>(
-//       begin: 1.0,
-//       end: 1.1,
-//     ).animate(CurvedAnimation(
-//       parent: _pulseController,
-//       curve: Curves.easeInOut,
-//     ));
-//
-//     // [변경] 실시간 음성 인식 초기화
-//     _initSpeech();
-//   }
-//
-//   @override
-//   void dispose() {
-//     _pulseController.dispose();
-//     super.dispose();
-//   }
-//
-//   // [변경] speech_to_text 초기화 및 권한 요청
-//   void _initSpeech() async {
-//     // 마이크 권한 요청
-//     final status = await Permission.microphone.request();
-//     if (status != PermissionStatus.granted) {
-//       if (mounted) {
-//         ScaffoldMessenger.of(context).showSnackBar(
-//           const SnackBar(
-//               content: Text('마이크 권한이 필요합니다. 앱 설정에서 권한을 허용해주세요.')),
-//         );
-//       }
-//       openAppSettings();
-//       return;
-//     }
-//     // STT 서비스 초기화
-//     _speechEnabled = await _speechToText.initialize();
-//     if (mounted) {
-//       setState(() {});
-//     }
-//   }
-//
-//   // [기존 UI 로직] 단어 선택
-//   void _selectWord(String word) {
-//     setState(() {
-//       selectedWord = word;
-//       recognizedText = '';
-//     });
-//   }
-//
-//   // [변경] 실시간 녹음(듣기) 시작
-//   void _startListening() async {
-//     if (!_speechEnabled || selectedWord.isEmpty) return;
-//     setState(() {
-//       recognizedText = '';
-//     });
-//     _pulseController.repeat(reverse: true);
-//
-//     await _speechToText.listen(
-//       onResult: (result) {
-//         if (mounted) {
-//           setState(() {
-//             // 실시간으로 인식된 단어를 화면에 업데이트
-//             recognizedText = result.recognizedWords;
-//           });
-//         }
-//       },
-//       localeId: 'ko_KR', // 한국어 설정
-//     );
-//     if (mounted) {
-//       setState(() {});
-//     }
-//   }
-//
-//   // [변경] 녹음(듣기) 중지
-//   void _stopListening() async {
-//     _pulseController.stop();
-//     _pulseController.reset();
-//     await _speechToText.stop();
-//     if (mounted) {
-//       setState(() {});
-//     }
-//   }
-//
-//
-//   // [기존 UI 로직] 연습 초기화
-//   void _resetPractice() {
-//     setState(() {
-//       selectedWord = '';
-//       recognizedText = '';
-//       if (_speechToText.isListening) {
-//         _speechToText.stop();
-//       }
-//       _pulseController.stop();
-//       _pulseController.reset();
-//     });
-//   }
-//
-//   @override
-//   Widget build(BuildContext context) {
-//     // isRecording 상태를 _speechToText.isListening 에 맞게 동기화
-//     isRecording = _speechToText.isListening;
-//     final width = MediaQuery.of(context).size.width;
-//     final height = MediaQuery.of(context).size.height;
-//
-//     return Scaffold(
-//       appBar: AppBar(
-//         title: const Text('발음 연습하기'),
-//         backgroundColor: Colors.blue.shade600,
-//         foregroundColor: Colors.white,
-//         elevation: 0,
-//         actions: [
-//           IconButton(
-//             onPressed: _resetPractice,
-//             icon: const Icon(Icons.refresh),
-//           ),
-//         ],
-//       ),
-//       body: Container(
-//         width: width,
-//         height: height,
-//         padding: EdgeInsets.all(width * 0.06),
-//         child: Column(
-//           crossAxisAlignment: CrossAxisAlignment.start,
-//           children: [
-//             Text(
-//               '연습할 단어를 선택해주세요:',
-//               style: Theme.of(context).textTheme.titleLarge?.copyWith(
-//                 fontWeight: FontWeight.bold,
-//                 fontSize: width * 0.05,
-//               ),
-//             ),
-//             SizedBox(height: height * 0.02),
-//             Expanded(
-//               flex: 2,
-//               child: GridView.builder(
-//                 gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-//                   crossAxisCount: 2,
-//                   crossAxisSpacing: 12,
-//                   mainAxisSpacing: 12,
-//                   childAspectRatio: 2.5,
-//                 ),
-//                 itemCount: practiceWords.length,
-//                 itemBuilder: (context, index) {
-//                   final word = practiceWords[index];
-//                   final isSelected = selectedWord == word;
-//                   return GestureDetector(
-//                     onTap:
-//                     isRecording ? null : () => _selectWord(word), // 녹음 중 단어 변경 방지
-//                     child: Container(
-//                       decoration: BoxDecoration(
-//                         color: isSelected
-//                             ? Colors.blue.shade100
-//                             : Colors.grey.shade50,
-//                         borderRadius: BorderRadius.circular(12),
-//                         border: Border.all(
-//                           color: isSelected
-//                               ? Colors.blue.shade300
-//                               : Colors.grey.shade300,
-//                           width: isSelected ? 2 : 1,
-//                         ),
-//                         boxShadow: const [
-//                           BoxShadow(
-//                             color: Color(0x1A000000),
-//                             blurRadius: 5,
-//                             offset: Offset(0, 2),
-//                           ),
-//                         ],
-//                       ),
-//                       child: Center(
-//                         child: Text(
-//                           word,
-//                           style: TextStyle(
-//                             fontWeight: FontWeight.w600,
-//                             color: isSelected
-//                                 ? Colors.blue.shade700
-//                                 : Colors.grey.shade700,
-//                             fontSize: width * 0.035,
-//                           ),
-//                           textAlign: TextAlign.center,
-//                         ),
-//                       ),
-//                     ),
-//                   );
-//                 },
-//               ),
-//             ),
-//             SizedBox(height: height * 0.03),
-//             if (selectedWord.isNotEmpty) ...[
-//               Center(
-//                 child: Column(
-//                   children: [
-//                     Text(
-//                       '단어 연습하기:',
-//                       style: Theme.of(context).textTheme.titleMedium?.copyWith(
-//                         fontSize: width * 0.04,
-//                       ),
-//                     ),
-//                     SizedBox(height: height * 0.01),
-//                     Text(
-//                       selectedWord,
-//                       style:
-//                       Theme.of(context).textTheme.headlineMedium?.copyWith(
-//                         fontWeight: FontWeight.bold,
-//                         color: Colors.blue.shade600,
-//                         fontSize: width * 0.07,
-//                       ),
-//                     ),
-//                     SizedBox(height: height * 0.03),
-//                     AnimatedBuilder(
-//                       animation: _pulseAnimation,
-//                       builder: (context, child) {
-//                         return Transform.scale(
-//                           scale: isRecording ? _pulseAnimation.value : 1.0,
-//                           // [변경] 버튼 하나로 듣기 시작/중지 제어
-//                           child: GestureDetector(
-//                             onTap:
-//                             isRecording ? _stopListening : _startListening,
-//                             child: Container(
-//                               width: width * 0.25,
-//                               height: width * 0.25,
-//                               decoration: BoxDecoration(
-//                                 shape: BoxShape.circle,
-//                                 color: isRecording
-//                                     ? Colors.red.shade500
-//                                     : Colors.blue.shade500,
-//                                 boxShadow: [
-//                                   BoxShadow(
-//                                     color: isRecording
-//                                         ? const Color(0x4DFF0000)
-//                                         : const Color(0x4D2196F3),
-//                                     blurRadius: 15,
-//                                     offset: const Offset(0, 5),
-//                                   ),
-//                                 ],
-//                               ),
-//                               // [변경] 녹음 중 아이콘 변경
-//                               child: Icon(
-//                                 isRecording ? Icons.stop : Icons.mic,
-//                                 size: width * 0.1,
-//                                 color: Colors.white,
-//                               ),
-//                             ),
-//                           ),
-//                         );
-//                       },
-//                     ),
-//                     SizedBox(height: height * 0.02),
-//                     Text(
-//                       isRecording ? '탭하여 녹음 중지' : '녹음하려면 탭하세요',
-//                       style: TextStyle(
-//                         color: Colors.grey.shade600,
-//                         fontSize: width * 0.035,
-//                       ),
-//                     ),
-//                   ],
-//                 ),
-//               ),
-//             ],
-//             const Spacer(),
-//             // [변경] 실시간 인식 결과 표시
-//             if (recognizedText.isNotEmpty)
-//               Container(
-//                 width: double.infinity,
-//                 padding: EdgeInsets.all(width * 0.04),
-//                 decoration: BoxDecoration(
-//                   color: Colors.grey.shade100,
-//                   borderRadius: BorderRadius.circular(12),
-//                   border: Border.all(color: Colors.grey.shade200),
-//                 ),
-//                 child: Center(
-//                   child: Text(
-//                     recognizedText,
-//                     style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-//                       fontSize: width * 0.045,
-//                       fontWeight: FontWeight.w500,
-//                       color: Colors.black87,
-//                     ),
-//                     textAlign: TextAlign.center,
-//                   ),
-//                 ),
-//               ),
-//             SizedBox(height: height * 0.02),
-//           ],
-//         ),
-//       ),
-//     );
-//   }
-// }
-//
-
-
 import 'package:flutter/material.dart';
+import 'package:my_app/services/auth_service.dart'; // [추가] AuthService 임포트
 import 'package:permission_handler/permission_handler.dart';
 import 'package:record/record.dart'; // speech_to_text 대신 record 사용
 import 'package:http/http.dart' as http; // 서버 통신용
@@ -340,17 +15,18 @@ class PronunciationPracticePage extends StatefulWidget {
 
 class _PronunciationPracticePageState extends State<PronunciationPracticePage>
     with TickerProviderStateMixin {
-  // --- UI 및 상태 관리 변수 ---
+  // UI 및 상태 관리 변수
   final List<String> practiceWords = [
     '발음', '숫사슴', '챠프포프킨', '간장공장 공장장',
     '경찰청 쇠창살', '라디오', '언어', '토마토'
   ];
   String selectedWord = '';
-  String statusText = ''; //실시간 결과 x , 상태 메시지 표시
+  String statusText = '';
   late AnimationController _pulseController;
   late Animation<double> _pulseAnimation;
 
   final AudioRecorder _audioRecorder = AudioRecorder();
+  final AuthService authService = AuthService();
   bool isRecording = false;
 
   @override
@@ -376,7 +52,6 @@ class _PronunciationPracticePageState extends State<PronunciationPracticePage>
     super.dispose();
   }
 
-  // 단어 선택
   void _selectWord(String word) {
     setState(() {
       selectedWord = word;
@@ -384,8 +59,6 @@ class _PronunciationPracticePageState extends State<PronunciationPracticePage>
     });
   }
 
-
-  // 녹음 시작
   Future<void> _startRecording() async {
     if (selectedWord.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -393,7 +66,6 @@ class _PronunciationPracticePageState extends State<PronunciationPracticePage>
       );
       return;
     }
-    // 마이크 권한 확인
     if (await Permission.microphone.request() != PermissionStatus.granted) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -402,64 +74,86 @@ class _PronunciationPracticePageState extends State<PronunciationPracticePage>
       }
       return;
     }
-
     try {
       final dir = await getApplicationDocumentsDirectory();
       final path = '${dir.path}/pronunciation_practice.m4a';
 
-      // 녹음 시작 (m4a 포맷)
-      await _audioRecorder.start(const RecordConfig(encoder: AudioEncoder.aacLc), path: path);
+      print('>>> [녹음 시작] 이 경로에 파일을 생성합니다: $path');
 
+      await _audioRecorder.start(const RecordConfig(encoder: AudioEncoder.aacLc), path: path);
       setState(() {
         isRecording = true;
         statusText = '녹음 중...';
         _pulseController.repeat(reverse: true);
       });
     } catch (e) {
+      print('!!! [녹음 시작 실패] 오류 발생: $e');
       if (mounted) {
         setState(() => statusText = '녹음 시작 실패: $e');
       }
     }
   }
 
-  // 녹음 중지 및 파일 업로드
   Future<void> _stopRecordingAndUpload() async {
     try {
       final path = await _audioRecorder.stop();
+
+      print('>>> [녹음 중지] 성공! 파일이 임시 저장되었습니다.');
+      print('>>> [파일 경로] $path');
+
       setState(() {
         isRecording = false;
         statusText = '녹음 완료. 서버로 전송 중...';
         _pulseController.stop();
         _pulseController.reset();
       });
-
       if (path != null) {
-        // 녹음된 파일을 서버로 업로드
         await _uploadAudio(path, selectedWord);
+      } else {
+        print('!!! [파일 생성 실패] 녹음은 중지되었으나 파일 경로가 null입니다.');
       }
     } catch (e) {
+      print('!!! [녹음 중지 실패] 오류 발생: $e');
       if (mounted) {
         setState(() => statusText = '녹음 중지 실패: $e');
       }
     }
   }
 
-  // 서버로 음성 파일 업로드하는 함수
+  // 서버로 음성 파일과 실제 사용자 ID를 업로드
   Future<void> _uploadAudio(String filePath, String word) async {
-    // TODO: 'YOUR_SERVER_ENDPOINT'를 실제 서버의 API 엔드포인트로 변경하세요.
-    final uri = Uri.parse('YOUR_SERVER_ENDPOINT/analyze-pronunciation');
+
+    final uri = Uri.parse('$serverBaseUrl/analyze-pronunciation');
+
+    // AuthService를 통해 현재 로그인된 사용자의 ID를 가져옵니다.
+    final String? userId = await authService.getCurrentUserId();
+
+    // userId가 null이면 (로그아웃 상태 등) 함수를 중단합니다.
+    if (userId == null) {
+      print('!!! [업로드 실패] 사용자 ID가 null입니다. (로그인 필요)');
+      if (mounted) {
+        setState(() => statusText = '오류: 사용자 정보를 찾을 수 없습니다. 다시 로그인 해주세요.');
+      }
+      return;
+    }
+    print('>>> [업로드 시도] 서버로 파일 전송을 시작합니다.');
+    print('   > 엔드포인트: $uri');
+    print('   > 로컬 파일: $filePath');
+    print('   > 전송 단어: $word');
+    print('   > 사용자 ID: $userId');
 
     try {
       final request = http.MultipartRequest('POST', uri)
         ..files.add(await http.MultipartFile.fromPath(
-          'audio', // 서버에서 받을 파일의 필드명
+          'audio',
           filePath,
         ))
-        ..fields['word'] = word; // 어떤 단어를 녹음했는지 정보 전송
-      // TODO: 필요한 경우 사용자 ID 등 추가 정보 전송
-      // ..fields['userId'] = 'user123';
+        ..fields['word'] = word // 어떤 단어를 녹음했는지 정보 전송
+        ..fields['userId'] = userId; // 사용자 식별을 위한 ID 전송
 
       final response = await request.send();
+
+      print('>>> [업로드 응답] 서버 상태 코드: ${response.statusCode}');
 
       if (response.statusCode == 200) {
         final responseBody = await response.stream.bytesToString();
@@ -479,8 +173,6 @@ class _PronunciationPracticePageState extends State<PronunciationPracticePage>
     }
   }
 
-
-  // 연습 초기화
   void _resetPractice() async {
     if (await _audioRecorder.isRecording()) {
       await _audioRecorder.stop();
@@ -501,7 +193,7 @@ class _PronunciationPracticePageState extends State<PronunciationPracticePage>
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('발음 패턴 수집'), // 페이지 목적에 맞게 제목 변경
+        title: const Text('발음 패턴 수집'),
         backgroundColor: Colors.blue.shade600,
         foregroundColor: Colors.white,
         elevation: 0,
@@ -520,7 +212,7 @@ class _PronunciationPracticePageState extends State<PronunciationPracticePage>
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              '튜닝을 위해 단어를 선택하고 발음해주세요:', // 안내 문구 변경
+              '튜닝을 위해 단어를 선택하고 발음해주세요:',
               style: Theme.of(context).textTheme.titleLarge?.copyWith(
                 fontWeight: FontWeight.bold,
                 fontSize: width * 0.05,
@@ -642,7 +334,6 @@ class _PronunciationPracticePageState extends State<PronunciationPracticePage>
               ),
             ],
             const Spacer(),
-            // 실시간 결과 대신 현재 상태를 보여주는 위젯
             if (statusText.isNotEmpty)
               Container(
                 width: double.infinity,
