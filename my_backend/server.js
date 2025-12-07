@@ -19,12 +19,18 @@ const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 // 비밀번호 정규식 (최소 8자, 대문자 1개 이상)
 const passwordRegex = /^(?=.*[A-Z]).{8,}$/;
 
+//const pool = new Pool({
+//  user: "postgres",
+//  host: "localhost",
+//  database: "ORO_Project",
+//  password: process.env.DB_PASSWORD,
+//  port: 5432,
+//});
 const pool = new Pool({
-  user: "postgres",
-  host: "localhost",
-  database: "ORO_Project",
-  password: process.env.DB_PASSWORD,
-  port: 5432,
+  connectionString: process.env.DATABASE_URL,
+  ssl: {
+    rejectUnauthorized: false,
+  },
 });
 
 const SECRET_KEY = "my_secret_key";
@@ -99,6 +105,6 @@ app.post('/correct-sentence', upload.single('audio'), (req, res) => {
 });
 
 // 서버 실행
-app.listen(3000, '0.0.0.0', () => {
+app.listen(3000, '0.0.0.0', () => {x
   console.log("Auth server running on http://localhost:3000");
 });
