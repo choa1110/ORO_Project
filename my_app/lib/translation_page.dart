@@ -247,7 +247,7 @@
 
 import 'package:flutter/material.dart';
 import 'package:my_app/services/auth_service.dart';
-import 'package:permission_handler/permission_handler.dart';
+// import 'package:permission_handler/permission_handler.dart';
 import 'package:record/record.dart';
 import 'package:http/http.dart' as http; // http 임포트 추가
 import 'package:path_provider/path_provider.dart'; // path_provider 임포트 추가
@@ -294,10 +294,10 @@ class _TranslationPageState extends State<TranslationPage> with TickerProviderSt
   }
 
   Future<void> _startRecording() async {
-    if(await Permission.microphone.request() != PermissionStatus.granted){
+    if (!await _audioRecorder.hasPermission()) {
       if(mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('녹음을 위해 마이크 권한이 필요합니다.')),
+          const SnackBar(content: Text('녹음을 위해 마이크 권한이 필요합니다. 시스템 설정에서 권한을 허용해주세요.')),
         );
       }
       return;
