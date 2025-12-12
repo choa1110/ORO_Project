@@ -76,7 +76,7 @@ import 'package:http/http.dart' as http;
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:jwt_decoder/jwt_decoder.dart';
 
-const String serverBaseUrl = "http://172.30.1.32:3000";
+const String serverBaseUrl = "http://192.0.0.2:3000";
 class AuthService {
   final storage = const FlutterSecureStorage();
 

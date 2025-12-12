@@ -5,7 +5,6 @@ import bcrypt from 'bcrypt';
 import jwt from 'jsonwebtoken';
 import pg from 'pg';
 import 'dotenv/config';
-//import multer from 'multer';
 
 import { S3Client, PutObjectCommand } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
@@ -86,7 +85,7 @@ app.post("/login", async (req, res) => {
   }
 });
 
-// -------------------------------------------------------
+
 // Pre-Signed URL 발급 엔드포인트 츠가
 app.post('/api/s3-upload-url', async (req, res) => {
   const { filename, userId, word } = req.body;
@@ -115,11 +114,10 @@ app.post('/api/s3-upload-url', async (req, res) => {
     res.status(500).json({ message: "URL 생성 실패" });
   }
 });
-// -------------------------------------------------------
 
-// -------------------------------------------------------
 // [새 엔드포인트 ] 발음 패턴 수집용
 app.post('/analyze-pronunciation', async (req, res) => {
+  console.log(req.body);
   const { userId, s3Key, word } = req.body;
 
   console.log('분석 요청 받음:', { userId, s3Key, word });
@@ -129,7 +127,6 @@ app.post('/analyze-pronunciation', async (req, res) => {
   }
 
   // TODO: 여기서 s3Key를 가지고 Whisper 분석 등을 수행하는 로직 연결
-  // Python 스크립트 실행 또는 외부 AI API 호출
 
   res.status(200).json({ message: `분석 요청 성공 (파일: ${s3Key})` });
 });
