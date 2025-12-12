@@ -5,13 +5,22 @@ import bcrypt from 'bcrypt';
 import jwt from 'jsonwebtoken';
 import pg from 'pg';
 import 'dotenv/config';
-import multer from 'multer';
 
-const upload = multer({ dest: 'uploads/' }); // 임시 저장 폴더
+import { S3Client, PutObjectCommand } from "@aws-sdk/client-s3";
+import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
+
 const { Pool } = pg;
 const app = express();
-app.use(cors()); // Flutter에서 접근 가능하게
+app.use(cors());
 app.use(bodyParser.json());
+
+const s3Client = new S3Client({
+  region: "us-east-1",
+  credentials: {
+    accessKeyId: process.env.AWS_ACCESS_KEY_ID,
+    secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY
+  }
+});
 
 // 이메일 형식 정규식
 const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -19,13 +28,6 @@ const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 // 비밀번호 정규식 (최소 8자, 대문자 1개 이상)
 const passwordRegex = /^(?=.*[A-Z]).{8,}$/;
 
-//const pool = new Pool({
-//  user: "postgres",
-//  host: "localhost",
-//  database: "ORO_Project",
-//  password: process.env.DB_PASSWORD,
-//  port: 5432,
-//});
 const pool = new Pool({
   connectionString: process.env.DATABASE_URL,
   ssl: {
@@ -83,28 +85,62 @@ app.post("/login", async (req, res) => {
   }
 });
 
-// [새 엔드포인트 1] 발음 패턴 수집용
-app.post('/analyze-pronunciation', upload.single('audio'), (req, res) => {
-  const userId = req.body.userId;
-  const word = req.body.word;
-  const audioFile = req.file;
 
-  console.log('Phase 1 요청 받음:', { userId, word, audioFile });
-  // TODO: 여기서 S3로 업로드하고 Whisper로 분석하는 로직 실행
-  res.status(200).json({ message: '분석 요청 성공' });
+// Pre-Signed URL 발급 엔드포인트 츠가
+app.post('/api/s3-upload-url', async (req, res) => {
+  const { filename, userId, word } = req.body;
+
+  // S3에 저장될 파일 경로 (Key) 정의: uploads/사용자ID/파일명
+  const s3Key = `uploads/${userId}/${filename}`;
+
+  const command = new PutObjectCommand({
+    Bucket: "oro-project-temp",
+    Key: s3Key,
+    ContentType: "audio/m4a",
+  });
+
+  try {
+    // 유효기간 60초짜리 업로드 URL 생성
+    const presignedUrl = await getSignedUrl(s3Client, command, { expiresIn: 60 });
+
+    console.log(`URL 발급 완료: ${s3Key}`);
+
+    res.status(200).json({
+      url: presignedUrl,
+      key: s3Key
+    });
+  } catch (error) {
+    console.error("URL 생성 실패:", error);
+    res.status(500).json({ message: "URL 생성 실패" });
+  }
 });
 
-// [새 엔드포인트 2] 음성 교정용
-app.post('/correct-sentence', upload.single('audio'), (req, res) => {
-  const userId = req.body.userId;
-  const audioFile = req.file;
+// [새 엔드포인트 ] 발음 패턴 수집용
+app.post('/analyze-pronunciation', async (req, res) => {
+  const { userId, s3Key, word } = req.body;
 
-  console.log('Phase 2 요청 받음:', { userId, audioFile });
-  // TODO: DB에서 userId로 튜닝값 찾고, S3/Whisper로 분석하는 로직 실행
-  res.status(200).json("서버에서 보정된 텍스트입니다.");
+  console.log('분석 요청 받음:', { userId, s3Key, word });
+
+  if (!s3Key) {
+    return res.status(400).json({ message: "파일 경로(s3Key)가 없습니다." });
+  }
+
+  // TODO: 여기서 s3Key를 가지고 Whisper 분석 등을 수행하는 로직 연결
+
+  res.status(200).json({ message: `분석 요청 성공 (파일: ${s3Key})` });
 });
+
+//// [새 엔드포인트 2] 음성 교정용
+//app.post('/correct-sentence', upload.single('audio'), (req, res) => {
+//  const userId = req.body.userId;
+//  const audioFile = req.file;
+//
+//  console.log('Phase 2 요청 받음:', { userId, audioFile });
+//  // TODO: DB에서 userId로 튜닝값 찾고, S3/Whisper로 분석하는 로직 실행
+//  res.status(200).json("서버에서 보정된 텍스트입니다.");
+//});
 
 // 서버 실행
-app.listen(3000, '0.0.0.0', () => {x
+app.listen(3000, '0.0.0.0', () => {
   console.log("Auth server running on http://localhost:3000");
 });
